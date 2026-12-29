@@ -143,3 +143,25 @@ def test_refund_requires_buyer_and_owner_approval():
     assert refund.status == RefundRequest.Status.COMPLETED
     assert order.status == Order.Status.REFUNDED
     assert not Ticket.objects.filter(order_item__order=order, status=Ticket.Status.VALID).exists()
+
+
+
+def test_customer_can_retrieve_only_their_paid_ticket_qr():
+    user, event, category, order, attempt = paid_order()
+    ticket = Ticket.objects.filter(order_item__order=order).first()
+    client = APIClient()
+    client.force_authenticate(user=user)
+    response = client.get(f"/api/my/tickets/{ticket.public_id}/qr.png")
+    assert response.status_code == 200
+    assert response["Content-Type"] == "image/png"
+    assert response.content.startswith(b"\x89PNG")
+
+
+def test_refund_releases_sold_inventory():
+    user, event, category, order, attempt = paid_order()
+    refund = request_refund(order_id=order.id, buyer=user, reason="Annulation")
+    review_refund(refund_id=refund.id, reviewer=user, approve=True)
+    mark_refund_completed(refund_id=refund.id)
+    category.refresh_from_db()
+    assert category.sold_count == 0
+    assert category.available == category.capacity
