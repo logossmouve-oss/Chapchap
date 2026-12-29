@@ -1,4 +1,5 @@
 from django.contrib import admin
+
 from .models import Event, Order, OrderItem, Ticket, TicketCategory
 
 class TicketCategoryInline(admin.TabularInline):
