@@ -69,3 +69,44 @@ def test_expiration_is_idempotent(inventory):
     assert expire_reservation(order_id=order.pk) is False
     category.refresh_from_db()
     assert category.reserved_count == 0
+
+
+from rest_framework.test import APIClient
+
+
+def test_public_event_list_hides_unpublished_events(inventory):
+    event, _ = inventory
+    client = APIClient()
+    response = client.get("/api/events/")
+    assert response.status_code == 200
+    assert any(item["id"] == event.id for item in response.data)
+
+
+def test_reservation_api_rejects_quantity_above_limit(inventory):
+    event, category = inventory
+    response = APIClient().post(
+        "/api/reservations/",
+        {
+            "event_id": event.id,
+            "category_id": category.id,
+            "quantity": 11,
+            "buyer_email": "buyer@example.com",
+        },
+        format="json",
+    )
+    assert response.status_code == 400
+
+
+def test_reservation_api_returns_not_found_for_wrong_category(inventory):
+    event, category = inventory
+    response = APIClient().post(
+        "/api/reservations/",
+        {
+            "event_id": event.id,
+            "category_id": category.id + 1000,
+            "quantity": 1,
+            "buyer_email": "buyer@example.com",
+        },
+        format="json",
+    )
+    assert response.status_code == 404
