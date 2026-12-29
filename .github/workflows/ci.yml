@@ -38,6 +38,10 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -e ".[dev]"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --check static/chapchap/app.js
       - run: ruff check .
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
