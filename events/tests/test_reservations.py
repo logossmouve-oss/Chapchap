@@ -4,6 +4,7 @@ from decimal import Decimal
 import pytest
 from django.contrib.auth import get_user_model
 from django.utils import timezone
+from rest_framework.test import APIClient
 
 from events.models import Event, Order, TicketCategory
 from events.services import ReservationError, expire_reservation, reserve_tickets
@@ -70,8 +71,6 @@ def test_expiration_is_idempotent(inventory):
     category.refresh_from_db()
     assert category.reserved_count == 0
 
-
-from rest_framework.test import APIClient
 
 
 def test_public_event_list_hides_unpublished_events(inventory):
