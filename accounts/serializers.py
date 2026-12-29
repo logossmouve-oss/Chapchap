@@ -24,12 +24,18 @@ class RegistrationSerializer(serializers.Serializer):
             raise serializers.ValidationError("Un compte utilise déjà cette adresse e-mail.")
         return email
 
-    def validate_password(self, value):
+    def validate(self, attrs):
+        candidate = User(
+            username=attrs["email"],
+            email=attrs["email"],
+            first_name=attrs.get("first_name", ""),
+            last_name=attrs.get("last_name", ""),
+        )
         try:
-            password_validation.validate_password(value)
+            password_validation.validate_password(attrs["password"], user=candidate)
         except DjangoValidationError as exc:
-            raise serializers.ValidationError(list(exc.messages)) from exc
-        return value
+            raise serializers.ValidationError({"password": list(exc.messages)}) from exc
+        return attrs
 
     @transaction.atomic
     def create(self, validated_data):
