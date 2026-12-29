@@ -1,4 +1,8 @@
+from io import BytesIO
+
+import qrcode
 from django.db import IntegrityError
+from django.http import HttpResponse
 from django.db.models import Count, Sum
 from django.http import Http404
 from rest_framework import status
@@ -458,3 +462,27 @@ def organizer_orders(request, event_id):
         }
         for order in orders
     ])
+
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def my_ticket_qr(request, public_id):
+    from .models import Ticket
+
+    try:
+        ticket = Ticket.objects.select_related("order_item__order").get(
+            public_id=public_id,
+            order_item__order__buyer=request.user,
+            order_item__order__status=Order.Status.PAID,
+            status=Ticket.Status.VALID,
+        )
+    except Ticket.DoesNotExist as exc:
+        raise Http404("Billet introuvable ou non disponible.") from exc
+    image = qrcode.make(ticket.qr_payload)
+    output = BytesIO()
+    image.save(output, format="PNG")
+    response = HttpResponse(output.getvalue(), content_type="image/png")
+    response["Cache-Control"] = "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
