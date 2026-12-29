@@ -331,3 +331,26 @@ def payment_webhook(request, provider_code):
     except PaymentSettlementError as exc:
         return Response({"detail": str(exc)}, status=409)
     return Response({"status": "paid", "order_reference": order.reference})
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def my_orders(request):
+    orders = Order.objects.filter(buyer=request.user).order_by("-created_at")
+    return Response(OrderSerializer(orders, many=True).data)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def cancel_my_order(request, order_id):
+    from .services import cancel_reservation
+
+    try:
+        cancelled = cancel_reservation(order_id=order_id, buyer=request.user)
+    except Order.DoesNotExist as exc:
+        raise Http404("Commande introuvable.") from exc
+    except ReservationError as exc:
+        return Response({"detail": str(exc)}, status=409)
+    if not cancelled:
+        return Response({"detail": "Cette commande ne peut plus être annulée."}, status=409)
+    return Response({"status": "cancelled"})
