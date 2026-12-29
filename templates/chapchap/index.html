@@ -124,6 +124,7 @@
       <div class="panel scanner-panel">
         <p class="muted">Saisis le contenu du QR code. Le contrôle vérifie le billet auprès du serveur et bloque les doubles entrées.</p>
         <form id="scan-form" class="inline-form">
+          <label>Événement<select id="scan-event" required><option value="">Chargement des événements assignés…</option></select></label>
           <label>Contenu QR<input name="qr_payload" required autocomplete="off"></label>
           <button class="button button-primary" type="submit">Vérifier le billet</button>
         </form>
