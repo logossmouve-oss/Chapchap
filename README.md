@@ -14,12 +14,26 @@ Plateforme de billetterie et de gestion d'événements, conçue pour le Gabon et
 
 - Django 5.2 + Django REST Framework.
 - PostgreSQL en environnement Docker ; SQLite est disponible pour le développement local.
+- Inscription client, connexion par e-mail, authentification par jeton et révocation à la déconnexion.
+- Permissions organisateur accordées explicitement depuis l'administration ; l'inscription publique ne peut pas s'attribuer ce rôle.
+- Limitation des tentatives d'inscription et de connexion.
 - Événements, catégories de billets, commandes et lignes de commande.
 - Réservation temporaire avec verrouillage de la catégorie et libération idempotente à expiration.
 - API publique de consultation des événements et de création de réservation.
 - Tests automatisés et workflow CI.
 
 Les paiements réels, les reversements et l'émission définitive des billets ne sont pas encore activés. Une réservation en attente n'est pas une vente payée et ne donne pas droit à un billet.
+
+## API comptes
+
+- `POST /api/auth/register/` : inscription client avec `email`, `password`, et facultativement `first_name` / `last_name`.
+- `POST /api/auth/login/` : connexion avec `email` et `password`.
+- `GET /api/auth/me/` : profil du compte connecté.
+- `POST /api/auth/logout/` : révocation du jeton du compte.
+
+Pour les routes authentifiées, envoyer l'en-tête `Authorization: Token <token>`.
+
+Un compte nouvellement inscrit a le rôle `customer`. Un administrateur doit valider et activer son profil organisateur dans Django Admin avant l'accès à `/api/organizer/`. Les rôles ne sont jamais acceptés depuis le formulaire public d'inscription.
 
 ## Démarrage local
 
@@ -34,7 +48,7 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-L'API est disponible sur /api/events/, /api/reservations/ et le contrôle de santé sur /health/.
+L'API publique est disponible sur `/api/events/` et `/api/reservations/`. Le contrôle de santé est disponible sur `/health/`.
 
 ## Démarrage Docker
 
@@ -52,6 +66,8 @@ python manage.py check
 python manage.py makemigrations --check --dry-run
 pytest
 ```
+
+La CI GitHub exécute également les migrations sur PostgreSQL 16.
 
 ## Politique de réutilisation
 
