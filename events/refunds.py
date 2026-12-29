@@ -9,10 +9,8 @@ class RefundError(Exception):
 
 
 @transaction.atomic
-def request_refund(*, order_id, buyer_email, reason):
-    order = Order.objects.select_for_update().get(
-        pk=order_id, buyer_email__iexact=buyer_email
-    )
+def request_refund(*, order_id, buyer, reason):
+    order = Order.objects.select_for_update().get(pk=order_id, buyer=buyer)
     if order.status != Order.Status.PAID:
         raise RefundError("Seule une commande payée peut faire l'objet d'une demande.")
     if not reason or not reason.strip():
