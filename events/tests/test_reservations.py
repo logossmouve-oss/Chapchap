@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from accounts.models import UserProfile
 from events.models import Event, Order, TicketCategory
 from events.services import ReservationError, expire_reservation, reserve_tickets
 
@@ -113,6 +114,7 @@ def test_reservation_api_returns_not_found_for_wrong_category(inventory):
 
 def test_organizer_can_create_draft_event_and_publish_after_adding_category():
     user = get_user_model().objects.create_user(username="event-owner", password="unused")
+    UserProfile.objects.create(user=user, is_organizer=True)
     client = APIClient()
     client.force_authenticate(user=user)
     start = timezone.now() + timedelta(days=10)
@@ -150,6 +152,7 @@ def test_organizer_can_create_draft_event_and_publish_after_adding_category():
 def test_organizer_cannot_access_another_organizers_event(inventory):
     event, _ = inventory
     other_user = get_user_model().objects.create_user(username="other-owner", password="unused")
+    UserProfile.objects.create(user=other_user, is_organizer=True)
     client = APIClient()
     client.force_authenticate(user=other_user)
     response = client.post(f"/api/organizer/events/{event.id}/publish/")
