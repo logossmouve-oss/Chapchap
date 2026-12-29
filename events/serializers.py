@@ -22,4 +22,4 @@ class ReservationInputSerializer(serializers.Serializer):
 class OrderSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
-        fields = ["reference", "event", "buyer_email", "currency", "total_amount", "status", "expires_at"]
+        fields = ["id", "reference", "event", "buyer_email", "currency", "total_amount", "status", "expires_at"]
