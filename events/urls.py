@@ -1,4 +1,5 @@
 from django.urls import path
+
 from . import views
 
 urlpatterns = [
@@ -7,4 +8,11 @@ urlpatterns = [
     path("organizer/events/", views.organizer_events, name="organizer-events"),
     path("organizer/events/<int:event_id>/categories/", views.organizer_create_category, name="organizer-create-category"),
     path("organizer/events/<int:event_id>/publish/", views.organizer_publish_event, name="organizer-publish-event"),
+    path("organizer/events/<int:event_id>/staff/", views.organizer_staff, name="organizer-staff"),
+    path("organizer/events/<int:event_id>/staff/<int:staff_id>/", views.organizer_remove_staff, name="organizer-remove-staff"),
+    path("organizer/events/<int:event_id>/check-in/", views.checkin_scan, name="event-check-in"),
+    path("organizer/events/<int:event_id>/refunds/", views.organizer_refunds, name="organizer-refunds"),
+    path("my/tickets/", views.my_tickets, name="my-tickets"),
+    path("payments/start/", views.start_payment, name="start-payment"),
+    path("orders/<int:order_id>/refund/", views.refund_request, name="refund-request"),
 ]
