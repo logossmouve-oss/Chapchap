@@ -110,3 +110,53 @@ def test_reservation_api_returns_not_found_for_wrong_category(inventory):
         format="json",
     )
     assert response.status_code == 404
+
+
+def test_organizer_can_create_draft_event_and_publish_after_adding_category():
+    user = get_user_model().objects.create_user(username="event-owner", password="unused")
+    client = APIClient()
+    client.force_authenticate(user=user)
+    start = timezone.now() + timedelta(days=10)
+    response = client.post(
+        "/api/organizer/events/",
+        {
+            "title": "Festival Chapchap",
+            "slug": "festival-chapchap",
+            "description": "Événement test",
+            "venue": "Libreville",
+            "starts_at": start.isoformat(),
+            "ends_at": (start + timedelta(hours=4)).isoformat(),
+            "currency": "xaf",
+        },
+        format="json",
+    )
+    assert response.status_code == 201
+    event_id = response.data["id"]
+
+    publish_without_category = client.post(f"/api/organizer/events/{event_id}/publish/")
+    assert publish_without_category.status_code == 409
+
+    category_response = client.post(
+        f"/api/organizer/events/{event_id}/categories/",
+        {"name": "Standard", "price": "5000.00", "capacity": 100},
+        format="json",
+    )
+    assert category_response.status_code == 201
+
+    published = client.post(f"/api/organizer/events/{event_id}/publish/")
+    assert published.status_code == 200
+    assert published.data["id"] == event_id
+
+
+def test_organizer_cannot_access_another_organizers_event(inventory):
+    event, _ = inventory
+    other_user = get_user_model().objects.create_user(username="other-owner", password="unused")
+    client = APIClient()
+    client.force_authenticate(user=other_user)
+    response = client.post(f"/api/organizer/events/{event.id}/publish/")
+    assert response.status_code == 404
+
+
+def test_organizer_endpoints_require_authentication():
+    response = APIClient().get("/api/organizer/events/")
+    assert response.status_code in (401, 403)
