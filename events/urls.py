@@ -20,6 +20,7 @@ urlpatterns = [
     path("my/tickets/", views.my_tickets, name="my-tickets"),
     path("my/tickets/<uuid:public_id>/qr.png", views.my_ticket_qr, name="my-ticket-qr"),
     path("my/orders/", views.my_orders, name="my-orders"),
+    path("my/events/", views.my_events, name="my-events"),
     path("my/orders/<int:order_id>/cancel/", views.cancel_my_order, name="cancel-my-order"),
     path("payments/start/", views.start_payment, name="start-payment"),
     path("payments/webhooks/<str:provider_code>/", views.payment_webhook, name="payment-webhook"),
