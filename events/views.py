@@ -1,8 +1,10 @@
 from django.http import Http404
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+
+from accounts.permissions import IsOrganizer
 
 from .models import Event, TicketCategory
 from .organizer_serializers import (
@@ -37,7 +39,7 @@ def create_reservation(request):
 
 
 @api_view(["GET", "POST"])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsOrganizer])
 def organizer_events(request):
     if request.method == "GET":
         events = Event.objects.filter(organizer=request.user).prefetch_related(
@@ -51,7 +53,7 @@ def organizer_events(request):
 
 
 @api_view(["POST"])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsOrganizer])
 def organizer_create_category(request, event_id):
     try:
         event = Event.objects.get(pk=event_id, organizer=request.user)
@@ -78,7 +80,7 @@ def organizer_create_category(request, event_id):
 
 
 @api_view(["POST"])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsOrganizer])
 def organizer_publish_event(request, event_id):
     try:
         event = Event.objects.get(pk=event_id, organizer=request.user)
