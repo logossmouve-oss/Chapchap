@@ -41,7 +41,7 @@ function setSession(user) {
   $("#organizer-nav").hidden = !user || !["organizer", "admin"].includes(user.role);
   $("#organizer").hidden = !user || !["organizer", "admin"].includes(user.role);
   $("#scanner").hidden = !user;
-  if (user) { loadAccount(); loadMyEvents(); }
+  if (user) { loadAccount(); loadMyEvents(); if (["organizer", "admin"].includes(user.role)) loadOrganizerEvents(); }
 }
 async function loadSession() {
   if (!token) return setSession(null);
@@ -97,7 +97,14 @@ async function loadAccount() {
     $("#orders-list").innerHTML = orders.length ? orders.map(order => `
       <div class="stack-item"><div><strong>${esc(order.reference)}</strong><small>${esc(order.status)} · ${money(order.total_amount, order.currency)}</small></div>
       ${order.status === "pending" ? `<button class="button button-light cancel-order" data-id="${order.id}">Annuler</button>` : ""}
+      ${order.status === "paid" ? `<button class="button button-light refund-order" data-id="${order.id}">Demander un remboursement</button>` : ""}
       </div>`).join("") : '<p class="muted">Aucune commande.</p>';
+    $("#orders-list").querySelectorAll(".refund-order").forEach(button => button.addEventListener("click", async () => {
+      const reason = prompt("Motif de la demande de remboursement :");
+      if (!reason) return;
+      try { await api(`/orders/${button.dataset.id}/refund/`, {method: "POST", body: JSON.stringify({reason})}); toast("Demande envoyée à l’organisateur."); loadAccount(); }
+      catch (error) { toast(error.message); }
+    }));
     $("#orders-list").querySelectorAll(".cancel-order").forEach(button => button.addEventListener("click", async () => {
       try { await api(`/my/orders/${button.dataset.id}/cancel/`, {method: "POST"}); toast("Réservation annulée."); loadAccount(); }
       catch (error) { toast(error.message); }
