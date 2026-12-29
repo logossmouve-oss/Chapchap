@@ -18,6 +18,7 @@ urlpatterns = [
     path("organizer/events/<int:event_id>/check-in/", views.checkin_scan, name="event-check-in"),
     path("organizer/events/<int:event_id>/refunds/", views.organizer_refunds, name="organizer-refunds"),
     path("my/tickets/", views.my_tickets, name="my-tickets"),
+    path("my/tickets/<uuid:public_id>/qr.png", views.my_ticket_qr, name="my-ticket-qr"),
     path("my/orders/", views.my_orders, name="my-orders"),
     path("my/orders/<int:order_id>/cancel/", views.cancel_my_order, name="cancel-my-order"),
     path("payments/start/", views.start_payment, name="start-payment"),
