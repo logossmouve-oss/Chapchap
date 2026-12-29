@@ -62,3 +62,19 @@ def expire_reservation(*, order_id: int) -> bool:
     order.status = Order.Status.EXPIRED
     order.save(update_fields=["status", "updated_at"])
     return True
+
+
+@transaction.atomic
+def cancel_reservation(*, order_id: int, buyer) -> bool:
+    order = Order.objects.select_for_update().get(pk=order_id, buyer=buyer)
+    if order.status != Order.Status.PENDING:
+        return False
+    item = order.items.get()
+    category = TicketCategory.objects.select_for_update().get(pk=item.ticket_category_id)
+    if category.reserved_count < item.quantity:
+        raise ReservationError("Stock réservé incohérent ; intervention nécessaire.")
+    category.reserved_count -= item.quantity
+    category.save(update_fields=["reserved_count"])
+    order.status = Order.Status.CANCELLED
+    order.save(update_fields=["status", "updated_at"])
+    return True
