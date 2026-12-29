@@ -1,7 +1,7 @@
 from django.db import transaction
 from django.utils import timezone
 
-from .models import Order, RefundRequest, Ticket
+from .models import Order, OrderItem, RefundRequest, Ticket, TicketCategory
 
 
 class RefundError(Exception):
@@ -56,6 +56,13 @@ def mark_refund_completed(*, refund_id):
         raise RefundError("Le remboursement doit être approuvé avant confirmation.")
     if order.status != Order.Status.REFUND_PENDING:
         raise RefundError("État de commande incompatible avec le remboursement.")
+    items = list(OrderItem.objects.filter(order=order))
+    for item in items:
+        category = TicketCategory.objects.select_for_update().get(pk=item.ticket_category_id)
+        if category.sold_count < item.quantity:
+            raise RefundError("Stock vendu incohérent ; intervention nécessaire.")
+        category.sold_count -= item.quantity
+        category.save(update_fields=["sold_count"])
     Ticket.objects.filter(order_item__order=order).update(status=Ticket.Status.VOID)
     refund.status = RefundRequest.Status.COMPLETED
     refund.save(update_fields=["status"])
