@@ -56,7 +56,11 @@ def confirm_verified_payment(
     if attempt.status == PaymentAttempt.Status.SUCCEEDED and order.status == Order.Status.PAID:
         return order
 
-    if order.status != Order.Status.PENDING or order.expires_at <= timezone.now():
+    if (
+        order.status != Order.Status.PENDING
+        or order.expires_at <= timezone.now()
+        or order.event.status != order.event.Status.PUBLISHED
+    ):
         raise PaymentSettlementError(
             "Paiement tardif : rapprochement manuel requis avant émission du billet."
         )
