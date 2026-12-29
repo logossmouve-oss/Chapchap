@@ -1,4 +1,5 @@
 from django.db import IntegrityError
+from django.db.models import Count, Sum
 from django.http import Http404
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -354,3 +355,106 @@ def cancel_my_order(request, order_id):
     if not cancelled:
         return Response({"detail": "Cette commande ne peut plus être annulée."}, status=409)
     return Response({"status": "cancelled"})
+
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def public_event_detail(request, event_id):
+    try:
+        event = Event.objects.prefetch_related("ticket_categories").get(
+            pk=event_id, status=Event.Status.PUBLISHED
+        )
+    except Event.DoesNotExist as exc:
+        raise Http404("Événement introuvable.") from exc
+    return Response(EventSerializer(event).data)
+
+
+@api_view(["PATCH"])
+@permission_classes([IsOrganizer])
+def organizer_update_category(request, event_id, category_id):
+    try:
+        category = TicketCategory.objects.select_related("event").get(
+            pk=category_id, event_id=event_id, event__organizer=request.user
+        )
+    except TicketCategory.DoesNotExist as exc:
+        raise Http404("Catégorie introuvable.") from exc
+    if category.event.status != Event.Status.DRAFT:
+        return Response({"detail": "Modification réservée aux événements en brouillon."}, status=409)
+    serializer = OrganizerTicketCategoryInputSerializer(
+        category, data=request.data, partial=True
+    )
+    serializer.is_valid(raise_exception=True)
+    category = serializer.save()
+    return Response({
+        "id": category.id,
+        "name": category.name,
+        "description": category.description,
+        "price": category.price,
+        "capacity": category.capacity,
+        "available": category.available,
+    })
+
+
+@api_view(["DELETE"])
+@permission_classes([IsOrganizer])
+def organizer_delete_category(request, event_id, category_id):
+    try:
+        category = TicketCategory.objects.get(
+            pk=category_id, event_id=event_id, event__organizer=request.user
+        )
+    except TicketCategory.DoesNotExist as exc:
+        raise Http404("Catégorie introuvable.") from exc
+    if category.event.status != Event.Status.DRAFT:
+        return Response({"detail": "Suppression réservée aux événements en brouillon."}, status=409)
+    if category.reserved_count or category.sold_count or category.orderitem_set.exists():
+        return Response({"detail": "Une catégorie liée à une commande ne peut être supprimée."}, status=409)
+    category.delete()
+    return Response(status=204)
+
+
+@api_view(["GET"])
+@permission_classes([IsOrganizer])
+def organizer_dashboard(request, event_id):
+    try:
+        event = Event.objects.get(pk=event_id, organizer=request.user)
+    except Event.DoesNotExist as exc:
+        raise Http404("Événement introuvable.") from exc
+    orders = event.orders.all()
+    paid = orders.filter(status__in=[Order.Status.PAID, Order.Status.REFUND_PENDING])
+    totals = paid.aggregate(revenue=Sum("total_amount"), count=Count("id"))
+    return Response({
+        "event_id": event.id,
+        "title": event.title,
+        "status": event.status,
+        "orders_total": orders.count(),
+        "orders_pending": orders.filter(status=Order.Status.PENDING).count(),
+        "orders_paid": totals["count"] or 0,
+        "revenue": totals["revenue"] or 0,
+        "tickets_sold": sum(item.sold_count for item in event.ticket_categories.all()),
+        "tickets_reserved": sum(item.reserved_count for item in event.ticket_categories.all()),
+        "tickets_available": sum(item.available for item in event.ticket_categories.all()),
+        "checkins": event.checkin_logs.count(),
+    })
+
+
+@api_view(["GET"])
+@permission_classes([IsOrganizer])
+def organizer_orders(request, event_id):
+    try:
+        event = Event.objects.get(pk=event_id, organizer=request.user)
+    except Event.DoesNotExist as exc:
+        raise Http404("Événement introuvable.") from exc
+    orders = event.orders.order_by("-created_at")[:200]
+    return Response([
+        {
+            "reference": order.reference,
+            "buyer_email": order.buyer_email,
+            "total_amount": order.total_amount,
+            "currency": order.currency,
+            "status": order.status,
+            "created_at": order.created_at,
+            "expires_at": order.expires_at,
+        }
+        for order in orders
+    ])
