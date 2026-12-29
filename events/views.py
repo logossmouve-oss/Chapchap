@@ -486,3 +486,21 @@ def my_ticket_qr(request, public_id):
     response["Cache-Control"] = "private, no-store"
     response["X-Content-Type-Options"] = "nosniff"
     return response
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def my_events(request):
+    from django.db.models import Q
+
+    events = Event.objects.filter(
+        Q(organizer=request.user) | Q(staff__user=request.user, staff__is_active=True)
+    ).distinct().order_by("starts_at")
+    return Response([
+        {
+            "id": event.id,
+            "title": event.title,
+            "role": "organizer" if event.organizer_id == request.user.id else "staff",
+        }
+        for event in events
+    ])
