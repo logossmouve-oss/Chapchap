@@ -2,6 +2,10 @@
 
 Plateforme de billetterie et de gestion d'événements, conçue pour le Gabon et extensible à l'Afrique centrale.
 
+## Interface web
+
+La page d'accueil `/` permet de découvrir les événements, créer un compte, réserver, consulter les commandes et billets, gérer les événements côté organisateur et contrôler les billets côté agents. Les fichiers sont dans `templates/chapchap/` et `static/chapchap/`.
+
 ## Socle applicatif
 
 - Django 5.2, Django REST Framework et PostgreSQL.
@@ -30,11 +34,17 @@ Plateforme de billetterie et de gestion d'événements, conçue pour le Gabon et
 | Mes commandes | `GET /api/my/orders/` |
 | Annuler une réservation | `POST /api/my/orders/{id}/cancel/` |
 | Mes billets | `GET /api/my/tickets/` |
+| Image QR privée | `GET /api/my/tickets/{uuid}/qr.png` |
+| Mes événements assignés | `GET /api/my/events/` |
 | Démarrer un paiement | `POST /api/payments/start/` |
 | Webhook fournisseur | `POST /api/payments/webhooks/{provider}/` |
 | Demander un remboursement | `POST /api/orders/{id}/refund/` |
 | Événements organisateur | `GET/POST /api/organizer/events/` |
 | Catégories | `POST /api/organizer/events/{id}/categories/` |
+| Modifier une catégorie | `PATCH /api/organizer/events/{id}/categories/{category_id}/` |
+| Supprimer une catégorie | `DELETE /api/organizer/events/{id}/categories/{category_id}/delete/` |
+| Tableau de bord | `GET /api/organizer/events/{id}/dashboard/` |
+| Commandes organisateur | `GET /api/organizer/events/{id}/orders/` |
 | Publier | `POST /api/organizer/events/{id}/publish/` |
 | Agents | `GET/POST /api/organizer/events/{id}/staff/` |
 | Retirer un agent | `DELETE /api/organizer/events/{id}/staff/{staff_id}/` |
@@ -50,7 +60,8 @@ Pour les routes authentifiées, utiliser `Authorization: Token <token>`.
 - Les remboursements sont enregistrés et examinés dans Chapchap ; le statut « effectué » doit être appelé uniquement après confirmation effective du prestataire.
 - Le contrôle d'accès est actuellement en ligne. Le scan hors ligne multi-appareils nécessite une stratégie de synchronisation et de résolution des doublons ; il n'est pas présenté comme disponible.
 - Les billets payés sont consultables par le compte client qui a effectué la réservation authentifiée. Les réservations invitées ne sont pas encore dotées d'un mécanisme sécurisé de récupération par e-mail.
-- Pas encore de frontend public complet, d'application scanner PWA, de génération PDF, de notifications e-mail/SMS ni de reversement organisateur.
+- Une première interface web responsive est disponible à `/`. Le scan caméra utilise BarcodeDetector lorsque le navigateur le prend en charge, avec saisie manuelle en secours. Ce n'est pas encore une PWA installable.
+- Pas encore de génération PDF, de notifications e-mail/SMS ni de reversement organisateur.
 
 ## Démarrage local
 
