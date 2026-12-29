@@ -40,8 +40,8 @@ function setSession(user) {
   $("#customer-panel").hidden = !user;
   $("#organizer-nav").hidden = !user || !["organizer", "admin"].includes(user.role);
   $("#organizer").hidden = !user || !["organizer", "admin"].includes(user.role);
-  $("#scanner").hidden = !user || user.role === "customer";
-  if (user) loadAccount();
+  $("#scanner").hidden = !user;
+  if (user) { loadAccount(); loadMyEvents(); }
 }
 async function loadSession() {
   if (!token) return setSession(null);
@@ -233,19 +233,27 @@ async function publishEvent() {
 async function scan(event) {
   event.preventDefault();
   const payload = formData(event.target).qr_payload;
-  if (!selectedEventId) {
-    toast("Sélectionne un événement dans l'espace organisateur avant le scan.");
-    location.hash = "#organizer";
-    return;
-  }
+  const scanEventId = $("#scan-event").value;
+  if (!scanEventId) { toast("Aucun événement assigné pour le contrôle."); return; }
   try {
-    const result = await api(`/organizer/events/${selectedEventId}/check-in/`, {method: "POST", body: JSON.stringify({qr_payload: payload})});
+    const result = await api(`/organizer/events/${scanEventId}/check-in/`, {method: "POST", body: JSON.stringify({qr_payload: payload})});
     $("#scan-result").textContent = `Entrée acceptée · ${result.event} · ${new Date(result.checked_in_at).toLocaleTimeString("fr-FR")}`;
     $("#scan-result").className = "success";
     event.target.reset();
   } catch (error) {
     $("#scan-result").textContent = error.message;
     $("#scan-result").className = "error";
+  }
+}
+
+async function loadMyEvents() {
+  try {
+    const events = await api("/my/events/");
+    $("#scan-event").innerHTML = events.length
+      ? '<option value="">Choisir un événement…</option>' + events.map(item => '<option value="' + item.id + '">' + esc(item.title) + ' · ' + esc(item.role) + '</option>').join("")
+      : '<option value="">Aucun événement assigné</option>';
+  } catch (error) {
+    $("#scan-event").innerHTML = '<option value="">Impossible de charger les événements</option>';
   }
 }
 $("#login-form").addEventListener("submit", login);
