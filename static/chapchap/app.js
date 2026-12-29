@@ -111,7 +111,7 @@ async function loadAccount() {
     }));
     $("#tickets-list").innerHTML = tickets.length ? tickets.map(ticket => `
       <article class="ticket-card"><div><h4>${esc(ticket.event)}</h4><p class="muted tiny">${esc(ticket.category)} · ${new Date(ticket.starts_at).toLocaleString("fr-FR")}<br>${esc(ticket.venue)}<br>Statut : ${esc(ticket.status)}</p>
-      ${ticket.status === "valid" ? `<button class="button button-light refund-button" data-ticket="${esc(ticket.ticket_id)}">QR disponible</button>` : ""}</div>
+      ${ticket.status === "valid" ? '<span class="pill">QR prêt</span>' : ""}</div>
       <img alt="QR billet" data-qr="${esc(ticket.ticket_id)}" src="" loading="lazy"></article>`).join("") : '<p class="muted">Aucun billet payé pour le moment.</p>';
     for (const image of $("#tickets-list").querySelectorAll("img[data-qr]")) {
       try {
