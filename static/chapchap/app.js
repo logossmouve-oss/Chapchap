@@ -278,3 +278,61 @@ $("#logout-button").addEventListener("click", async () => {
 });
 loadEvents();
 loadSession();
+
+
+let scanStream = null;
+let cameraActive = false;
+
+async function stopCamera() {
+  cameraActive = false;
+  if (scanStream) scanStream.getTracks().forEach(track => track.stop());
+  scanStream = null;
+  $("#scan-video").srcObject = null;
+  $("#scan-video").hidden = true;
+  $("#camera-button").textContent = "Scanner avec la caméra";
+}
+
+async function startCamera() {
+  if (!("BarcodeDetector" in window)) {
+    toast("Ce navigateur ne prend pas en charge le scan QR natif. Utilise la saisie manuelle.");
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    toast("La caméra nécessite un navigateur sécurisé (HTTPS).");
+    return;
+  }
+  try {
+    const detector = new BarcodeDetector({formats: ["qr_code"]});
+    scanStream = await navigator.mediaDevices.getUserMedia({
+      video: {facingMode: {ideal: "environment"}}
+    });
+    const video = $("#scan-video");
+    video.srcObject = scanStream;
+    video.hidden = false;
+    await video.play();
+    cameraActive = true;
+    $("#camera-button").textContent = "Arrêter la caméra";
+    const detectFrame = async () => {
+      if (!cameraActive) return;
+      try {
+        const codes = await detector.detect(video);
+        if (codes.length && codes[0].rawValue) {
+          $("#scan-form").elements.qr_payload.value = codes[0].rawValue;
+          await stopCamera();
+          $("#scan-form").requestSubmit();
+          return;
+        }
+      } catch {}
+      if (cameraActive) requestAnimationFrame(detectFrame);
+    };
+    requestAnimationFrame(detectFrame);
+  } catch (error) {
+    await stopCamera();
+    toast("Impossible d’ouvrir la caméra : " + error.message);
+  }
+}
+
+$("#camera-button").addEventListener("click", () => {
+  if (cameraActive) stopCamera();
+  else startCamera();
+});
