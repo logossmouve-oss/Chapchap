@@ -127,7 +127,9 @@
           <label>Événement<select id="scan-event" required><option value="">Chargement des événements assignés…</option></select></label>
           <label>Contenu QR<input name="qr_payload" required autocomplete="off"></label>
           <button class="button button-primary" type="submit">Vérifier le billet</button>
+          <button class="button button-light" id="camera-button" type="button">Scanner avec la caméra</button>
         </form>
+        <video id="scan-video" playsinline muted hidden></video>
         <div id="scan-result" role="status"></div>
       </div>
     </section>
