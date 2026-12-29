@@ -3,6 +3,10 @@ from decimal import Decimal
 from typing import Protocol
 
 
+class InvalidWebhook(Exception):
+    """Provider signature or webhook payload validation failed."""
+
+
 @dataclass(frozen=True)
 class CheckoutSession:
     provider_reference: str
