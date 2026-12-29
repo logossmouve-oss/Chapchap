@@ -1,4 +1,5 @@
 from io import BytesIO
+from uuid import UUID
 
 import qrcode
 from django.db import IntegrityError
@@ -225,8 +226,12 @@ def start_payment(request):
     reference = request.data.get("order_reference")
     email = (request.user.email or "").lower()
     provider = request.data.get("provider")
-    if not email or not reference or not provider:
+    if not email or not reference or not isinstance(provider, str):
         return Response({"detail": "Commande, compte e-mail et fournisseur obligatoires."}, status=400)
+    try:
+        reference = str(UUID(str(reference)))
+    except (ValueError, TypeError, AttributeError):
+        return Response({"detail": "Référence de commande invalide."}, status=400)
     adapter = get_provider(provider)
     if adapter is None:
         return Response(
