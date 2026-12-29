@@ -11,7 +11,7 @@ from events.checkin import CheckInError, scan_ticket
 from events.models import (
     CheckInLog, Event, EventStaff, Order, PaymentAttempt, RefundRequest, Ticket, TicketCategory
 )
-from events.payments import confirm_verified_payment
+from events.payments import PaymentSettlementError, confirm_verified_payment
 from events.refunds import mark_refund_completed, request_refund, review_refund
 from events.services import reserve_tickets
 
@@ -84,7 +84,7 @@ def test_payment_with_wrong_amount_does_not_issue_tickets():
     attempt = PaymentAttempt.objects.create(
         order=order, provider="test-provider", amount=order.total_amount, currency="XAF"
     )
-    with pytest.raises(Exception):
+    with pytest.raises(PaymentSettlementError):
         confirm_verified_payment(
             payment_attempt_id=attempt.id, provider_event_id="evt-wrong-amount",
             payload_digest="b" * 64, received_amount="1.00", received_currency="XAF",
