@@ -4,9 +4,14 @@ from . import views
 
 urlpatterns = [
     path("events/", views.public_events, name="public-events"),
+    path("events/<int:event_id>/", views.public_event_detail, name="public-event-detail"),
     path("reservations/", views.create_reservation, name="create-reservation"),
     path("organizer/events/", views.organizer_events, name="organizer-events"),
     path("organizer/events/<int:event_id>/categories/", views.organizer_create_category, name="organizer-create-category"),
+    path("organizer/events/<int:event_id>/categories/<int:category_id>/", views.organizer_update_category, name="organizer-update-category"),
+    path("organizer/events/<int:event_id>/categories/<int:category_id>/delete/", views.organizer_delete_category, name="organizer-delete-category"),
+    path("organizer/events/<int:event_id>/dashboard/", views.organizer_dashboard, name="organizer-dashboard"),
+    path("organizer/events/<int:event_id>/orders/", views.organizer_orders, name="organizer-orders"),
     path("organizer/events/<int:event_id>/publish/", views.organizer_publish_event, name="organizer-publish-event"),
     path("organizer/events/<int:event_id>/staff/", views.organizer_staff, name="organizer-staff"),
     path("organizer/events/<int:event_id>/staff/<int:staff_id>/", views.organizer_remove_staff, name="organizer-remove-staff"),
