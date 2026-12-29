@@ -1,0 +1,138 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b2d">
+  <title>Chapchap — Vos événements, vos billets</title>
+  <meta name="description" content="Découvrez les événements et réservez vos billets avec Chapchap.">
+  <link rel="stylesheet" href="{% static 'chapchap/app.css' %}">
+  <script defer src="{% static 'chapchap/app.js' %}"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">chapchap<span>.</span></a>
+    <nav>
+      <a href="#events">Événements</a>
+      <a href="#account">Mon espace</a>
+      <a href="#organizer" id="organizer-nav" hidden>Organisateur</a>
+    </nav>
+    <div class="session">
+      <span id="session-label">Visiteur</span>
+      <button class="button button-light" id="logout-button" hidden>Déconnexion</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">GABON · AFRIQUE CENTRALE</p>
+        <h1>Les bons moments<br><em>commencent ici.</em></h1>
+        <p>Découvre les événements près de toi, réserve ta place et garde tes billets au même endroit.</p>
+        <a class="button button-primary" href="#events">Découvrir les événements</a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-ticket"><span>CHAPCHAP</span><strong>LIVE<br>YOUR<br>MOMENT.</strong><small>ADMIT ONE · XAF</small></div>
+        <div class="hero-orbit"></div>
+      </div>
+    </section>
+
+    <section class="section" id="events">
+      <div class="section-heading">
+        <div><p class="eyebrow">À L'AFFICHE</p><h2>Événements à découvrir</h2></div>
+        <button class="button button-light" id="refresh-events">Actualiser</button>
+      </div>
+      <div id="events-list" class="event-grid"><p class="muted">Chargement des événements…</p></div>
+    </section>
+
+    <section class="section account-section" id="account">
+      <div class="section-heading"><div><p class="eyebrow">ESPACE PERSONNEL</p><h2>Ton compte Chapchap</h2></div></div>
+      <div id="auth-panel" class="auth-grid">
+        <form id="login-form" class="panel">
+          <h3>Se connecter</h3>
+          <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
+          <label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label>
+          <button class="button button-primary" type="submit">Connexion</button>
+        </form>
+        <form id="register-form" class="panel">
+          <h3>Créer un compte</h3>
+          <label>Prénom<input name="first_name" autocomplete="given-name"></label>
+          <label>Nom<input name="last_name" autocomplete="family-name"></label>
+          <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
+          <label>Mot de passe<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+          <button class="button button-dark" type="submit">Créer mon compte</button>
+          <p class="muted tiny">L'inscription crée un compte client. Le rôle organisateur est accordé séparément.</p>
+        </form>
+      </div>
+      <div id="customer-panel" hidden>
+        <div class="account-columns">
+          <div class="panel"><h3>Mes commandes</h3><div id="orders-list" class="stack"><p class="muted">Connecte-toi pour voir tes commandes.</p></div></div>
+          <div class="panel"><h3>Mes billets</h3><div id="tickets-list" class="ticket-list"><p class="muted">Tes billets payés apparaîtront ici.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section organizer-section" id="organizer" hidden>
+      <div class="section-heading"><div><p class="eyebrow">OUTILS PROFESSIONNELS</p><h2>Espace organisateur</h2></div></div>
+      <div class="organizer-grid">
+        <form id="event-form" class="panel">
+          <h3>Créer un événement</h3>
+          <label>Nom de l'événement<input name="title" required maxlength="180"></label>
+          <label>Identifiant URL (slug)<input name="slug" required pattern="[a-z0-9-]+" placeholder="festival-libreville"></label>
+          <label>Description<textarea name="description" rows="3"></textarea></label>
+          <label>Lieu<input name="venue" placeholder="Libreville"></label>
+          <label>Début<input name="starts_at" type="datetime-local" required></label>
+          <label>Fin<input name="ends_at" type="datetime-local" required></label>
+          <label>Devise<select name="currency"><option value="XAF">XAF — Franc CFA</option></select></label>
+          <button class="button button-primary" type="submit">Créer le brouillon</button>
+        </form>
+        <div class="panel">
+          <h3>Mes événements</h3>
+          <div id="organizer-events" class="stack"><p class="muted">Aucun événement chargé.</p></div>
+        </div>
+      </div>
+      <div class="panel management-panel">
+        <h3>Gestion de l'événement sélectionné</h3>
+        <p id="selected-event-label" class="muted">Sélectionne un événement pour gérer ses billets et ses agents.</p>
+        <div id="event-management" hidden>
+          <form id="category-form" class="inline-form">
+            <label>Catégorie<input name="name" required placeholder="Standard"></label>
+            <label>Prix (XAF)<input name="price" type="number" min="0" step="0.01" required></label>
+            <label>Quantité<input name="capacity" type="number" min="1" required></label>
+            <button class="button button-dark" type="submit">Ajouter la catégorie</button>
+          </form>
+          <form id="staff-form" class="inline-form">
+            <label>E-mail de l'agent<input name="email" type="email" required></label>
+            <label>Rôle<select name="role"><option value="checkin">Contrôle d'accès</option><option value="manager">Gestionnaire</option></select></label>
+            <button class="button button-dark" type="submit">Affecter l'agent</button>
+          </form>
+          <div class="management-actions">
+            <button class="button button-primary" id="publish-event">Publier</button>
+            <button class="button button-light" id="load-dashboard">Actualiser les statistiques</button>
+          </div>
+          <div id="dashboard" class="stats-grid"></div>
+          <div id="category-list" class="stack"></div>
+          <div id="staff-list" class="stack"></div>
+          <div id="refund-list" class="stack"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section scanner-section" id="scanner" hidden>
+      <div class="section-heading"><div><p class="eyebrow">ACCÈS ÉVÉNEMENT</p><h2>Contrôle des billets</h2></div></div>
+      <div class="panel scanner-panel">
+        <p class="muted">Saisis le contenu du QR code. Le contrôle vérifie le billet auprès du serveur et bloque les doubles entrées.</p>
+        <form id="scan-form" class="inline-form">
+          <label>Contenu QR<input name="qr_payload" required autocomplete="off"></label>
+          <button class="button button-primary" type="submit">Vérifier le billet</button>
+        </form>
+        <div id="scan-result" role="status"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer><a class="brand" href="/">chapchap<span>.</span></a><p>Les événements rassemblent. Chapchap facilite la rencontre.</p><small>© Chapchap</small></footer>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
