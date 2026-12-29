@@ -18,9 +18,9 @@ class PaymentSettlementError(Exception):
 
 
 @transaction.atomic
-def create_payment_attempt(*, order_reference, buyer_email, provider):
+def create_payment_attempt(*, order_reference, buyer, provider):
     order = Order.objects.select_for_update().get(
-        reference=order_reference, buyer_email__iexact=buyer_email
+        reference=order_reference, buyer=buyer
     )
     if order.status != Order.Status.PENDING:
         raise PaymentSettlementError("Cette commande n'est plus payable.")
