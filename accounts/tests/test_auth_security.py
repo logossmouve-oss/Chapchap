@@ -1,7 +1,7 @@
 import pytest
 from rest_framework.test import APIClient
 
-from accounts.tests.test_auth import ME_URL, PASSWORD, register
+from accounts.tests.test_auth import ME_URL, register
 
 pytestmark = pytest.mark.django_db
 
