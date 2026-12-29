@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: chapchap
+      POSTGRES_USER: chapchap
+      POSTGRES_PASSWORD: chapchap_dev_only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chapchap -d chapchap"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+  web:
+    build: .
+    environment:
+      DJANGO_SECRET_KEY: local-development-only-change-me
+      DJANGO_DEBUG: "true"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      DATABASE_URL: postgres://chapchap:chapchap_dev_only@db:5432/chapchap
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c "python manage.py migrate && gunicorn config.wsgi:application --bind 0.0.0.0:8000"
+volumes:
+  postgres_data:

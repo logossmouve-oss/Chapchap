@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chapchap"
+version = "0.1.0"
+description = "Event ticketing platform for Gabon and Central Africa"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "Django>=5.2,<5.3",
+  "djangorestframework>=3.16,<3.17",
+  "psycopg[binary]>=3.2,<4",
+  "dj-database-url>=2.3,<3",
+  "python-dotenv>=1.0,<2",
+  "gunicorn>=23,<24",
+  "qrcode[pil]>=8.2,<9",
+  "whitenoise>=6.9,<7",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3,<9", "pytest-django>=4.11,<5", "ruff>=0.12,<1"]
+
+[tool.setuptools.packages.find]
+include = ["config*", "accounts*", "events*"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["test_*.py", "*_tests.py", "tests.py"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+exclude = ["**/migrations/**"]
+
+[tool.ruff.lint]
+select = ["F", "UP", "B"]
