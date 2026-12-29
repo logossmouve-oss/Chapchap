@@ -1,11 +1,15 @@
 name: CI
 on:
   pull_request:
+  push:
+    branches:
+      - "feat/**"
   workflow_dispatch:
 
 concurrency:
   group: chapchap-ci-${{ github.ref }}
   cancel-in-progress: true
+
 jobs:
   backend:
     runs-on: ubuntu-latest
