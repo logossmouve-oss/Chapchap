@@ -23,4 +23,6 @@ class OrganizerTicketCategoryInputSerializer(serializers.ModelSerializer):
     def validate_capacity(self, value):
         if value < 1:
             raise serializers.ValidationError("La capacité doit être supérieure à zéro.")
+        if self.instance and value < self.instance.reserved_count + self.instance.sold_count:
+            raise serializers.ValidationError("La capacité ne peut pas être inférieure aux billets réservés et vendus.")
         return value
