@@ -14,5 +14,6 @@ urlpatterns = [
     path("organizer/events/<int:event_id>/refunds/", views.organizer_refunds, name="organizer-refunds"),
     path("my/tickets/", views.my_tickets, name="my-tickets"),
     path("payments/start/", views.start_payment, name="start-payment"),
+    path("payments/webhooks/<str:provider_code>/", views.payment_webhook, name="payment-webhook"),
     path("orders/<int:order_id>/refund/", views.refund_request, name="refund-request"),
 ]
