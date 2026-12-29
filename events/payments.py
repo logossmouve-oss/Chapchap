@@ -74,15 +74,15 @@ def confirm_verified_payment(
                 event_id=provider_event_id,
                 payload_digest=payload_digest,
             )
-    except IntegrityError:
+    except IntegrityError as exc:
         existing = PaymentWebhookEvent.objects.get(
             provider=attempt.provider, event_id=provider_event_id
         )
         if existing.payload_digest != payload_digest:
-            raise PaymentSettlementError("Identifiant de notification réutilisé avec un contenu différent.")
+            raise PaymentSettlementError("Identifiant de notification réutilisé avec un contenu différent.") from exc
         if order.status == Order.Status.PAID:
             return order
-        raise PaymentSettlementError("Notification déjà traitée.")
+        raise PaymentSettlementError("Notification déjà traitée.") from exc
 
     items = list(OrderItem.objects.filter(order=order).select_related("ticket_category"))
     if not items:
