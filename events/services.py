@@ -69,6 +69,10 @@ def cancel_reservation(*, order_id: int, buyer) -> bool:
     order = Order.objects.select_for_update().get(pk=order_id, buyer=buyer)
     if order.status != Order.Status.PENDING:
         return False
+    if order.payment_attempts.filter(
+        status__in=["created", "pending"]
+    ).exists():
+        raise ReservationError("Un paiement est en cours ; attendez sa confirmation ou son échec.")
     item = order.items.get()
     category = TicketCategory.objects.select_for_update().get(pk=item.ticket_category_id)
     if category.reserved_count < item.quantity:
