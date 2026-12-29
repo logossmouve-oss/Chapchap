@@ -165,3 +165,15 @@ def test_refund_releases_sold_inventory():
     category.refresh_from_db()
     assert category.sold_count == 0
     assert category.available == category.capacity
+
+
+def test_checkout_is_disabled_until_provider_adapter_is_registered():
+    user, event, category, order, attempt = paid_order()
+    client = APIClient()
+    client.force_authenticate(user=user)
+    response = client.post(
+        "/api/payments/start/",
+        {"order_reference": str(order.reference), "provider": "airtel_money"},
+        format="json",
+    )
+    assert response.status_code == 503
