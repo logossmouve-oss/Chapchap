@@ -14,7 +14,7 @@ class ReservationError(Exception):
 
 
 @transaction.atomic
-def reserve_tickets(*, event_id: int, category_id: int, quantity: int, buyer_email: str) -> Order:
+def reserve_tickets(*, event_id: int, category_id: int, quantity: int, buyer_email: str, buyer=None) -> Order:
     if isinstance(quantity, bool) or quantity < 1 or quantity > 10:
         raise ReservationError("La quantité doit être comprise entre 1 et 10.")
     if not buyer_email or "@" not in buyer_email:
@@ -34,6 +34,7 @@ def reserve_tickets(*, event_id: int, category_id: int, quantity: int, buyer_ema
     order = Order.objects.create(
         event=event,
         buyer_email=buyer_email.lower().strip(),
+        buyer=buyer,
         currency=event.currency,
         total_amount=line_total,
         expires_at=timezone.now() + timedelta(minutes=RESERVATION_TTL_MINUTES),
