@@ -13,7 +13,8 @@ from .organizer_serializers import (
     OrganizerEventInputSerializer,
     OrganizerTicketCategoryInputSerializer,
 )
-from .payments import PaymentSettlementError, create_payment_attempt
+from .payments import PaymentSettlementError, confirm_verified_payment, create_payment_attempt
+from .payment_providers import InvalidWebhook, get_provider
 from .refunds import RefundError, request_refund, review_refund
 from .serializers import EventSerializer, OrderSerializer, ReservationInputSerializer
 from .services import ReservationError, reserve_tickets
@@ -221,12 +222,30 @@ def start_payment(request):
     provider = request.data.get("provider")
     if not email or not reference or not provider:
         return Response({"detail": "Commande, compte e-mail et fournisseur obligatoires."}, status=400)
+    adapter = get_provider(provider)
+    if adapter is None:
+        return Response(
+            {"detail": "Ce fournisseur de paiement n’est pas encore configuré."}, status=503
+        )
     try:
         attempt = create_payment_attempt(
             order_reference=reference, buyer=request.user, provider=provider
         )
     except (Order.DoesNotExist, PaymentSettlementError) as exc:
         return Response({"detail": str(exc)}, status=409)
+    try:
+        session = adapter.create_checkout(
+            order=attempt.order, idempotency_key=str(attempt.idempotency_key)
+        )
+    except Exception:
+        attempt.status = "failed"
+        attempt.failure_code = "provider_checkout_unavailable"
+        attempt.save(update_fields=["status", "failure_code", "updated_at"])
+        return Response({"detail": "Le fournisseur n’a pas pu créer le paiement."}, status=502)
+    attempt.status = "pending"
+    attempt.provider_reference = session.provider_reference
+    attempt.checkout_url = session.checkout_url
+    attempt.save(update_fields=["status", "provider_reference", "checkout_url", "updated_at"])
     return Response(
         {
             "id": attempt.id,
@@ -234,7 +253,7 @@ def start_payment(request):
             "amount": attempt.amount,
             "currency": attempt.currency,
             "status": attempt.status,
-            "message": "Tentative créée. Le fournisseur doit être configuré avant tout paiement.",
+            "checkout_url": attempt.checkout_url,
         },
         status=201,
     )
@@ -287,3 +306,28 @@ def organizer_refunds(request, event_id):
     except (RefundError, ValueError, TypeError) as exc:
         return Response({"detail": str(exc)}, status=409)
     return Response({"id": refund.id, "status": refund.status})
+
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def payment_webhook(request, provider_code):
+    adapter = get_provider(provider_code)
+    if adapter is None:
+        return Response({"detail": "Fournisseur non configuré."}, status=404)
+    try:
+        verified = adapter.verify_webhook(request)
+    except InvalidWebhook as exc:
+        return Response({"detail": str(exc)}, status=400)
+    try:
+        order = confirm_verified_payment(
+            payment_attempt_id=verified.payment_attempt_id,
+            provider_event_id=verified.event_id,
+            payload_digest=verified.payload_digest,
+            provider_reference=verified.provider_reference,
+            received_amount=verified.amount,
+            received_currency=verified.currency,
+        )
+    except PaymentSettlementError as exc:
+        return Response({"detail": str(exc)}, status=409)
+    return Response({"status": "paid", "order_reference": order.reference})
