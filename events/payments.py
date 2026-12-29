@@ -68,11 +68,12 @@ def confirm_verified_payment(
         raise PaymentSettlementError("La tentative de paiement ne correspond plus à la commande.")
 
     try:
-        PaymentWebhookEvent.objects.create(
-            provider=attempt.provider,
-            event_id=provider_event_id,
-            payload_digest=payload_digest,
-        )
+        with transaction.atomic():
+            PaymentWebhookEvent.objects.create(
+                provider=attempt.provider,
+                event_id=provider_event_id,
+                payload_digest=payload_digest,
+            )
     except IntegrityError:
         existing = PaymentWebhookEvent.objects.get(
             provider=attempt.provider, event_id=provider_event_id
@@ -87,7 +88,6 @@ def confirm_verified_payment(
     if not items:
         raise PaymentSettlementError("Commande sans ligne de billet.")
 
-    ticket_count = 0
     for item in items:
         category = TicketCategory.objects.select_for_update().get(pk=item.ticket_category_id)
         if category.reserved_count < item.quantity:
@@ -98,7 +98,6 @@ def confirm_verified_payment(
         Ticket.objects.bulk_create(
             [Ticket(order_item=item) for _ in range(item.quantity)]
         )
-        ticket_count += item.quantity
 
     attempt.status = PaymentAttempt.Status.SUCCEEDED
     attempt.provider_reference = provider_reference
