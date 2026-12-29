@@ -223,7 +223,7 @@ def start_payment(request):
         return Response({"detail": "Commande, compte e-mail et fournisseur obligatoires."}, status=400)
     try:
         attempt = create_payment_attempt(
-            order_reference=reference, buyer_email=email, provider=provider
+            order_reference=reference, buyer=request.user, provider=provider
         )
     except (Order.DoesNotExist, PaymentSettlementError) as exc:
         return Response({"detail": str(exc)}, status=409)
@@ -279,10 +279,11 @@ def organizer_refunds(request, event_id):
     approve = request.data.get("approve")
     if not isinstance(approve, bool):
         return Response({"detail": "Le champ approve doit être booléen."}, status=400)
+    from .models import RefundRequest
+    if not RefundRequest.objects.filter(pk=refund_id, order__event=event).exists():
+        return Response({"detail": "Demande hors de cet événement."}, status=404)
     try:
         refund = review_refund(refund_id=refund_id, reviewer=request.user, approve=approve)
     except (RefundError, ValueError, TypeError) as exc:
         return Response({"detail": str(exc)}, status=409)
-    if refund.order.event_id != event.id:
-        return Response({"detail": "Demande hors de cet événement."}, status=404)
     return Response({"id": refund.id, "status": refund.status})
