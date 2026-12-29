@@ -13,7 +13,7 @@ from .organizer_serializers import OrganizerEventInputSerializer, OrganizerTicke
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def public_events(request):
-    events = Event.objects.filter(status=Event.Status.PUBLISHED).prefetch_related("ticket_categories")
+    events = Event.objects.filter(status=Event.Status.PUBLISHED).prefetch_related(\n        "ticket_categories"\n    )
     return Response(EventSerializer(events, many=True).data)
 
 
